@@ -1,0 +1,31 @@
+{
+  "Name": "FlexRadio Controller",
+  "Description": "Drive a FLEX-6000/8000 directly over the SmartSDR TCP/IP API from a Ulanzi keypad / dial.",
+  "Actions": [
+    { "Name": "VFO Tune",       "Tooltip": "Tune the active slice with the dial." },
+    { "Name": "RIT Tune",       "Tooltip": "Move RIT up and down with the dial." },
+    { "Name": "RIT Up",         "Tooltip": "Shift RIT up by one step." },
+    { "Name": "RIT Down",       "Tooltip": "Shift RIT down by one step." },
+    { "Name": "RIT Clear",      "Tooltip": "Zero the RIT offset." },
+    { "Name": "RIT Toggle",     "Tooltip": "Toggle Receiver Incremental Tuning." },
+    { "Name": "MOX Toggle",     "Tooltip": "Toggle MOX (manual transmit)." },
+    { "Name": "TUNE (carrier)", "Tooltip": "Toggle the tune carrier." },
+    { "Name": "ATU Tune",       "Tooltip": "Start an internal-ATU tune cycle." },
+    { "Name": "Mode Cycle",     "Tooltip": "Cycle demodulation modes." },
+    { "Name": "Band Up",        "Tooltip": "Jump to the next higher amateur band." },
+    { "Name": "Band Down",      "Tooltip": "Jump to the next lower amateur band." },
+    { "Name": "Slice Cycle",    "Tooltip": "Select the next in-use slice." }
+  ],
+  "Localization": {
+    "Radio IP address": "Radio IP address",
+    "Radio API port": "Radio API port",
+    "Note": "Note",
+    "Step size (Hz)": "Step size (Hz)",
+    "Coarse step multiplier (press + rotate)": "Coarse step multiplier (press + rotate)",
+    "Dial press action": "Dial press action",
+    "RIT step size (Hz)": "RIT step size (Hz)",
+    "RIT coarse multiplier (press + rotate)": "RIT coarse multiplier (press + rotate)",
+    "RIT limit (Hz)": "RIT limit (Hz)",
+    "RIT dial press action": "RIT dial press action"
+  }
+}

@@ -1,0 +1,397 @@
+{
+  "Version": "0.1.0",
+  "Author": "Miguel (EC5W)",
+  "Name": "FlexRadio Controller",
+  "Description": "Drive a FLEX-6000/8000 directly over the SmartSDR TCP/IP API (port 4992) from a Ulanzi keypad / dial — VFO tuning, RIT up/down, MOX, band/mode/slice control.",
+  "Icon": "assets/icons/pluginIcon.png",
+  "Category": "FlexRadio",
+  "CategoryIcon": "assets/icons/category.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "PrivateAPI": false,
+  "SupportedInMultiActions": false,
+  "UUID": "com.ec5w.flexradio.controller",
+  "Actions": [
+    {
+      "Name": "VFO Tune",
+      "Icon": "assets/icons/vfo.png",
+      "PropertyInspectorPath": "property-inspector/vfo/inspector.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Tooltip": "Tune the active slice with the dial. Rotate = step, press+rotate = coarse step, press = configurable.",
+      "UUID": "com.ec5w.flexradio.controller.vfo",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/vfo.png"
+        }
+      ]
+    },
+    {
+      "Name": "RIT Tune",
+      "Icon": "assets/icons/rit-tune.png",
+      "PropertyInspectorPath": "property-inspector/rit/inspector.html",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Tooltip": "Move RIT up/down with the dial (slice rit_freq, in Hz). Rotate = step, press+rotate = coarse step, press = clear RIT. Turns RIT on automatically on the first click.",
+      "UUID": "com.ec5w.flexradio.controller.ritTune",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rit-tune.png"
+        }
+      ]
+    },
+    {
+      "Name": "RIT Up",
+      "Icon": "assets/icons/rit-up.png",
+      "PropertyInspectorPath": "property-inspector/rit/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Shift RIT up by one step on the active slice. Enables RIT if it was off.",
+      "UUID": "com.ec5w.flexradio.controller.ritUp",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rit-up.png"
+        }
+      ]
+    },
+    {
+      "Name": "RIT Down",
+      "Icon": "assets/icons/rit-down.png",
+      "PropertyInspectorPath": "property-inspector/rit/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Shift RIT down by one step on the active slice. Enables RIT if it was off.",
+      "UUID": "com.ec5w.flexradio.controller.ritDown",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rit-down.png"
+        }
+      ]
+    },
+    {
+      "Name": "RIT Clear",
+      "Icon": "assets/icons/rit-clear.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Zero the RIT offset on the active slice, leaving RIT enabled.",
+      "UUID": "com.ec5w.flexradio.controller.ritClear",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rit-clear.png"
+        }
+      ]
+    },
+    {
+      "Name": "RIT Toggle",
+      "Icon": "assets/icons/rit.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Toggle Receiver Incremental Tuning (RIT) on the active slice.",
+      "UUID": "com.ec5w.flexradio.controller.ritToggle",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rit.png"
+        }
+      ]
+    },
+    {
+      "Name": "MOX Toggle",
+      "Icon": "assets/icons/mox.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Toggle MOX (manual transmit) — SmartSDR API `xmit 1` / `xmit 0`.",
+      "UUID": "com.ec5w.flexradio.controller.mox",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mox.png"
+        }
+      ]
+    },
+    {
+      "Name": "TUNE (carrier)",
+      "Icon": "assets/icons/tune.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Toggle the tune carrier at tunepower — SmartSDR API `transmit tune on|off`.",
+      "UUID": "com.ec5w.flexradio.controller.tune",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/tune.png"
+        }
+      ]
+    },
+    {
+      "Name": "ATU Tune",
+      "Icon": "assets/icons/atu.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Start an internal-ATU tune cycle — SmartSDR API `atu start`. Needs a TX slice and a READY interlock state.",
+      "UUID": "com.ec5w.flexradio.controller.atu",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/atu.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mode Cycle",
+      "Icon": "assets/icons/mode.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Cycle through modes (USB → LSB → CW → DIGU → DIGL → AM → FM).",
+      "UUID": "com.ec5w.flexradio.controller.modeCycle",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mode.png"
+        }
+      ]
+    },
+    {
+      "Name": "Band Up",
+      "Icon": "assets/icons/band-up.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Jump to the next higher amateur band (160m → 80m → … → 6m).",
+      "UUID": "com.ec5w.flexradio.controller.bandUp",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/band-up.png"
+        }
+      ]
+    },
+    {
+      "Name": "Band Down",
+      "Icon": "assets/icons/band-down.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Jump to the next lower amateur band.",
+      "UUID": "com.ec5w.flexradio.controller.bandDown",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/band-down.png"
+        }
+      ]
+    },
+    {
+      "Name": "Slice Cycle",
+      "Icon": "assets/icons/slice.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Move the radio's slice selection to the next in-use slice — SmartSDR API `slice s <n> active=1`.",
+      "UUID": "com.ec5w.flexradio.controller.sliceCycle",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/slice.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mode USB",
+      "Icon": "assets/icons/mode-usb.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Set mode to USB on the active slice.",
+      "UUID": "com.ec5w.flexradio.controller.modeUsb",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mode-usb.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mode LSB",
+      "Icon": "assets/icons/mode-lsb.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Set mode to LSB on the active slice.",
+      "UUID": "com.ec5w.flexradio.controller.modeLsb",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mode-lsb.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mode CW",
+      "Icon": "assets/icons/mode-cw.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Set mode to CW on the active slice.",
+      "UUID": "com.ec5w.flexradio.controller.modeCw",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mode-cw.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mode DIGU",
+      "Icon": "assets/icons/mode-digu.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Set mode to DIGU on the active slice (FT8/FT4/PSK upper-side digital).",
+      "UUID": "com.ec5w.flexradio.controller.modeDigu",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mode-digu.png"
+        }
+      ]
+    },
+    {
+      "Name": "AF Gain Up",
+      "Icon": "assets/icons/af-gain-up.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Raise slice audio level — SmartSDR API `slice s <n> audio_level=` (0–100).",
+      "UUID": "com.ec5w.flexradio.controller.afGainUp",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/af-gain-up.png"
+        }
+      ]
+    },
+    {
+      "Name": "AF Gain Down",
+      "Icon": "assets/icons/af-gain-down.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Lower slice audio level — SmartSDR API `slice s <n> audio_level=` (0–100).",
+      "UUID": "com.ec5w.flexradio.controller.afGainDown",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/af-gain-down.png"
+        }
+      ]
+    },
+    {
+      "Name": "RF Power Up",
+      "Icon": "assets/icons/rf-gain-up.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Raise TX power — SmartSDR API `transmit set rfpower=` (0–100).",
+      "UUID": "com.ec5w.flexradio.controller.rfGainUp",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rf-gain-up.png"
+        }
+      ]
+    },
+    {
+      "Name": "RF Power Down",
+      "Icon": "assets/icons/rf-gain-down.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Lower TX power — SmartSDR API `transmit set rfpower=` (0–100).",
+      "UUID": "com.ec5w.flexradio.controller.rfGainDown",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/rf-gain-down.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mic Gain Up",
+      "Icon": "assets/icons/mic-gain-up.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Raise mic level — SmartSDR API `transmit set miclevel=` (0–100).",
+      "UUID": "com.ec5w.flexradio.controller.micGainUp",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mic-gain-up.png"
+        }
+      ]
+    },
+    {
+      "Name": "Mic Gain Down",
+      "Icon": "assets/icons/mic-gain-down.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Lower mic level — SmartSDR API `transmit set miclevel=` (0–100).",
+      "UUID": "com.ec5w.flexradio.controller.micGainDown",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/mic-gain-down.png"
+        }
+      ]
+    }
+  ],
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.11"
+    }
+  ],
+  "Software": {
+    "MinVersion": "2.1.4"
+  }
+}

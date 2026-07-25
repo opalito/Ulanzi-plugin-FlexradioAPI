@@ -1,0 +1,38 @@
+flexradio-ulanzi-plugin
+Copyright 2026 Miguel (EC5W)
+
+This product includes software developed as part of:
+
+  aethersdr-ulanzi-plugin
+  Copyright 2026 Nigel Fenton (G0JKN/W3)
+  https://github.com/nigelfenton/aethersdr-ulanzi-plugin
+  Licensed under the Apache License, Version 2.0
+
+  This project is a fork of that plugin. The Ulanzi Studio integration, the
+  action catalogue, the band plan, the icon generator and the release tooling
+  originate there. The transport was replaced: where the original speaks TCI
+  over a WebSocket to AetherSDR, this fork speaks the SmartSDR TCP/IP API
+  directly to the radio, which is what makes RIT offset control possible.
+
+  UlanziDeckPlugin-SDK
+  Copyright Ulanzi Technology
+  https://github.com/UlanziTechnology/UlanziDeckPlugin-SDK
+  Licensed under the Apache License, Version 2.0
+
+  Vendored under com.ec5w.flexradio.ulanziPlugin/libs/.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this file except in compliance with the License. You may obtain a copy of
+the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+License for the specific language governing permissions and limitations under
+the License.
+
+FlexRadio, FLEX-6000, FLEX-8000, SmartSDR and Maestro are trademarks of
+FlexRadio Systems. This project is not affiliated with or endorsed by
+FlexRadio Systems or Ulanzi Technology.

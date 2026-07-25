@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>FlexRadio RIT settings</title>
+  <link rel="stylesheet" href="../../libs/common-html/css/uspi.css">
+  <script src="../../libs/common-html/js/constants.js"></script>
+  <script src="../../libs/common-html/js/eventEmitter.js"></script>
+  <script src="../../libs/common-html/js/timers.js"></script>
+  <script src="../../libs/common-html/js/utils.js"></script>
+  <script src="../../libs/common-html/js/ulanziApi.js"></script>
+</head>
+<body>
+  <div class="uspi-wrapper">
+    <form id="property-inspector">
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>Radio IP address</div>
+        <input type="text" class="uspi-item-value" name="radio_host" value=""
+               placeholder="leave blank to auto-discover" />
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>Radio API port</div>
+        <input type="text" class="uspi-item-value" name="radio_port" value="4992"
+               placeholder="4992" />
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>RIT step size (Hz)</div>
+        <select class="uspi-item-value" name="rit_step_hz">
+          <option value="1">1 Hz</option>
+          <option value="5">5 Hz</option>
+          <option value="10" selected>10 Hz</option>
+          <option value="20">20 Hz</option>
+          <option value="50">50 Hz</option>
+          <option value="100">100 Hz</option>
+        </select>
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>RIT coarse multiplier (press + rotate)</div>
+        <select class="uspi-item-value" name="rit_coarse_mult">
+          <option value="5">×5</option>
+          <option value="10" selected>×10</option>
+          <option value="100">×100</option>
+        </select>
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>RIT limit (Hz)</div>
+        <select class="uspi-item-value" name="rit_max_hz">
+          <option value="1000">±1 kHz</option>
+          <option value="5000">±5 kHz</option>
+          <option value="10000">±10 kHz</option>
+          <option value="99999" selected>±99999 Hz (radio maximum)</option>
+        </select>
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>RIT dial press action</div>
+        <select class="uspi-item-value" name="rit_press_action">
+          <option value="clear" selected>Clear RIT (offset back to 0)</option>
+          <option value="toggle">Toggle RIT on/off</option>
+          <option value="none">(do nothing)</option>
+        </select>
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>Note</div>
+        <div class="uspi-item-value" style="opacity:0.7;font-size:12px">
+          RIT is a per-slice offset in Hz on the radio, applied to the active
+          slice. Moving it switches RIT on automatically, the way a front-panel
+          RIT knob does. The coarse multiplier and the press action apply to the
+          RIT Tune dial only — the RIT ▲ / ▼ keys just use the step size.
+        </div>
+      </div>
+    </form>
+
+  <script>
+    $UD.onAdd((message) => {
+      Utils.setFormValue(message.param || {}, '#property-inspector');
+    });
+
+    document.getElementById('property-inspector').addEventListener('change', () => {
+      const params = Utils.getFormValue('#property-inspector');
+      $UD.sendParamFromPlugin(params);
+    });
+  </script>
+  </div>
+</body>
+</html>

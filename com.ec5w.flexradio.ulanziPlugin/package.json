@@ -1,0 +1,15 @@
+{
+  "name": "flexradio-ulanzi-plugin",
+  "version": "0.1.0",
+  "description": "Ulanzi Studio plugin that drives a FLEX-6000/8000 over the SmartSDR TCP/IP API, with RIT up/down on the dial.",
+  "type": "module",
+  "main": "plugin/app.js",
+  "scripts": {
+    "start": "node plugin/app.js"
+  },
+  "author": "Miguel (EC5W)",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

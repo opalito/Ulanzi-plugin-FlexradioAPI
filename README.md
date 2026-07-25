@@ -1,4 +1,4 @@
-# flexradio-ulanzi-plugin
+# Ulanzi-plugin-FlexradioAPI
 
 [Ulanzi Studio](https://www.ulanzi.com/) plugin that drives a **FlexRadio FLEX-6000/8000 directly**, from a Ulanzi macro keypad or dial. Bridges the **Ulanzi SDK** (which talks to the physical device over Bluetooth) to the radio's own **SmartSDR TCP/IP API** on port 4992 — no TCI bridge, no desktop app in the middle.
 

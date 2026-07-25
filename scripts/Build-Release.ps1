@@ -5,7 +5,7 @@
 # version is a single source of truth (bump manifest, rerun build).
 #
 # Output:
-#   release/flexradio-ulanzi-plugin-v{version}.zip
+#   release/Ulanzi-plugin-FlexradioAPI-v{version}.zip
 #   contains:
 #     com.ec5w.flexradio.ulanziPlugin/  (plugin source — drop into Studio's Plugins dir)
 #     profiles/                           (bundled device-default profiles)
@@ -29,7 +29,7 @@ $stageDir   = Join-Path $relDir   'stage'
 $manifest = Get-Content (Join-Path $pluginDir 'manifest.json') -Raw | ConvertFrom-Json
 $version  = $manifest.Version
 if (-not $version) { throw "Could not read Version from manifest.json" }
-$zipName = "flexradio-ulanzi-plugin-v$version.zip"
+$zipName = "Ulanzi-plugin-FlexradioAPI-v$version.zip"
 $zipPath = Join-Path $relDir $zipName
 
 "Building $zipName ..."

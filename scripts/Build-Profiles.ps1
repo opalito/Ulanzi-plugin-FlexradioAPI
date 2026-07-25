@@ -47,10 +47,12 @@ $LAYOUTS = @(
     keys    = @(
       @{ key = '0_0'; action = 'mox';       label = 'MOX Toggle' }
       @{ key = '0_1'; action = 'bandUp';    label = 'Band Up' }
-      @{ key = '1_0'; action = 'ritUp';     label = 'RIT Up' }
-      @{ key = '1_1'; action = 'ritDown';   label = 'RIT Down' }
-      @{ key = '1_2'; action = 'modeCycle'; label = 'Mode Cycle' }
-      @{ key = '2_0'; action = 'ritClear';  label = 'RIT Clear' }
+      @{ key = '1_0'; action = 'modeCycle'; label = 'Mode Cycle' }
+      @{ key = '1_1'; action = 'ritClear';  label = 'RIT Clear' }
+      # Sits next to the dial at 0_2 on purpose: the D100H encoder has no
+      # screen, so this key is where VFO-vs-RIT and the live offset show up.
+      @{ key = '1_2'; action = 'dialMode';  label = 'Dial Mode' }
+      @{ key = '2_0'; action = 'tune';      label = 'TUNE (carrier)' }
       @{ key = '2_1'; action = 'bandDown';  label = 'Band Down' }
     )
   }

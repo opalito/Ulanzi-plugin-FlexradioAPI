@@ -48,6 +48,25 @@
       ]
     },
     {
+      "Name": "Dial Mode",
+      "Icon": "assets/icons/dial-vfo.png",
+      "PropertyInspectorPath": "property-inspector/keypad/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "Tooltip": "Shows whether the VFO dial is tuning VFO or RIT, with the live RIT offset. Press to switch. Put this next to the dial on devices whose encoder has no screen.",
+      "UUID": "com.ec5w.flexradio.controller.dialMode",
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "assets/icons/dial-vfo.png"
+        },
+        {
+          "Image": "assets/icons/dial-rit.png"
+        }
+      ]
+    },
+    {
       "Name": "RIT Up",
       "Icon": "assets/icons/rit-up.png",
       "PropertyInspectorPath": "property-inspector/rit/inspector.html",

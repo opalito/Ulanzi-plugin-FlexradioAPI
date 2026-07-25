@@ -4,12 +4,12 @@ Ready-made layouts for the **Ulanzi D100H / KEHWIN Dial_Lite** (7 keys + 1 dial)
 
 | File | Dial | Keys |
 |---|---|---|
-| `flexradio-d100h-default.ulanziDeckProfile` | VFO Tune | MOX · Band ▲ · RIT ▲ · RIT ▼ · Mode · RIT CLR · Band ▼ |
+| `flexradio-d100h-default.ulanziDeckProfile` | VFO Tune (press → RIT) | MOX · Band ▲ · Mode · RIT CLR · **Dial Mode** · TUNE · Band ▼ |
 | `flexradio-d100h-rit.ulanziDeckProfile` | RIT Tune | MOX · Band ▲ · RIT · Slice · Mode · TUNE · Band ▼ |
 
-Two variants because the D100H has exactly one encoder and there are two things worth putting on it. The default keeps the dial on the VFO — the everyday layout, with RIT worked from the ▲▼ keys. The RIT variant hands the dial to RIT, which is what you want when you're chasing a drifting DX station or working split, and moves VFO duty to the band keys.
+The default is the everyday layout: the dial does both jobs, since pressing it switches between VFO and RIT. **Dial Mode** sits at `1_2`, right beside the encoder at `0_2`, on purpose — the D100H's dial has no screen, so that key is where you see whether you're tuning VFO or RIT and what the RIT offset currently is.
 
-Swapping between them is also just a drag: pull **RIT Tune** onto the dial from the action picker and the profile is the other one.
+The second profile is for when you'd rather not share: the dial is permanently RIT, and VFO duty moves to the band keys. Swapping between the two is also just a drag — pull **RIT Tune** onto the dial from the action picker.
 
 ## Regenerating
 

@@ -42,6 +42,12 @@ $PALETTE = @{
 $ICONS = @(
   @{ name = 'vfo';            label = 'VFO';   color = 'spec' }
 
+  # Dial Mode indicator — two faces of one key, switched at runtime with
+  # setStateIcon.  The D100H's encoder has no screen, so this key is the only
+  # place the operator can see what the dial is currently tuning.
+  @{ name = 'dial-vfo';       label = 'DIAL';  color = 'spec'; sub = 'VFO' }
+  @{ name = 'dial-rit';       label = 'DIAL';  color = 'rit';  sub = 'RIT' }
+
   # RIT cluster
   @{ name = 'rit';            label = 'RIT';   color = 'rit'  }
   @{ name = 'rit-tune';       label = 'RIT';   color = 'rit';  sub = [string][char]0x2194 }  # ↔

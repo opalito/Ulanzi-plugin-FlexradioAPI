@@ -116,7 +116,13 @@ flex.on('ready', () => {
   });
 });
 
-flex.on('status', (payload) => applyStatus(radio, payload));
+flex.on('status', (payload) => {
+  // Slice updates carry the RIT offset, so repaint the Dial Mode key — that
+  // keeps the readout honest when the operator moves RIT from SmartSDR rather
+  // than from the deck.  scheduleFaces coalesces the burst a dial spin causes.
+  if (applyStatus(radio, payload) === 'slice') scheduleFaces();
+});
+
 flex.on('close', () => console.log('[flex] disconnected from radio'));
 
 // ─── Settings ────────────────────────────────────────────────────────────
@@ -183,6 +189,9 @@ $UD.onAdd((jsn) => {
   // occupant of this key was left on.
   delete DIAL_MODES[jsn.context];
   maybeReconnect(jsn.param);
+  // Paint the new tile straight away so a Dial Mode key isn't blank until the
+  // operator touches something.
+  scheduleFaces();
 });
 
 $UD.onClear((jsn) => {
@@ -218,6 +227,10 @@ $UD.onKeyDown((jsn) => {
     case `${PLUGIN_UUID}.bandUp`:      dispatch(cmdBandUp(radio));     break;
     case `${PLUGIN_UUID}.bandDown`:    dispatch(cmdBandDown(radio));   break;
     case `${PLUGIN_UUID}.sliceCycle`:  dispatch(cmdSliceCycle(radio)); break;
+
+    // Indicator key for a screenless encoder: shows what the dial is tuning,
+    // and switches it.
+    case `${PLUGIN_UUID}.dialMode`:    toggleDialMode();               break;
 
     // RIT — the toggle plus the up/down/clear trio for keypad-only devices.
     case `${PLUGIN_UUID}.ritToggle`:   dispatch(cmdRitToggle(radio));               break;
@@ -261,34 +274,57 @@ const dialMode = (context) => DIAL_MODES[context] || 'vfo';
 const rotateDirection = (ev) => (/right/i.test(String(ev)) ? +1 : -1);
 const rotateIsCoarse  = (ev) => /hold/i.test(String(ev));
 
-// Show which mode the dial is in on its LCD, with the live RIT offset as the
-// caption.  State 0/1 index the VFO action's States array in manifest.json.
-// Harmless on devices whose encoder has no screen — Studio just ignores it.
-function updateDialFace(context) {
-  const cache = ACTION_CACHES[context];
-  if (!cache || cache.actionId !== `${PLUGIN_UUID}.vfo`) return;
-  try {
-    if (dialMode(context) === 'rit') {
-      const s = sliceState(radio, activeIndex(radio));
-      $UD.setStateIcon(context, 1, `${s.ritFreq > 0 ? '+' : ''}${s.ritFreq}`);
-    } else {
-      $UD.setStateIcon(context, 0, '');
+const contextsFor = (suffix) =>
+  Object.keys(ACTION_CACHES).filter((ctx) => ACTION_CACHES[ctx].actionId === `${PLUGIN_UUID}.${suffix}`);
+
+// A deck has one encoder in practice, so "the dial mode" is whatever the first
+// VFO action is set to.  Storage stays per-context so a multi-encoder device
+// would still behave.
+function currentDialMode() {
+  const [first] = contextsFor('vfo');
+  return first ? dialMode(first) : 'vfo';
+}
+
+// Repaint every face that can show the dial mode: the VFO tile itself, and any
+// Dial Mode indicator keys.  State 0/1 index each action's States array in
+// manifest.json.
+//
+// The D100H's encoder has NO screen, which is what the Dial Mode key exists
+// for — but the VFO tile is updated too, since other Ulanzi devices do have a
+// display behind the dial and Studio simply ignores the call when there isn't
+// one.
+//
+// The caption is the RIT offset whenever RIT is on, regardless of which mode
+// the dial is in, so the key doubles as a live RIT readout — including when
+// the operator moves RIT from SmartSDR.
+function refreshFaces() {
+  const state = currentDialMode() === 'rit' ? 1 : 0;
+  const s = sliceState(radio, activeIndex(radio));
+  const caption = s.ritOn ? `${s.ritFreq > 0 ? '+' : ''}${s.ritFreq}` : '';
+  for (const ctx of [...contextsFor('vfo'), ...contextsFor('dialMode')]) {
+    try {
+      $UD.setStateIcon(ctx, state, caption);
+    } catch (err) {
+      console.log(`[studio] could not update a face: ${err.message}`);
     }
-  } catch (err) {
-    console.log(`[studio] could not update the dial face: ${err.message}`);
   }
 }
 
-// Spinning the dial fires a rotate per detent; the radio needs every one of
-// them but the LCD does not, so coalesce the face updates.
-const faceTimers = {};
-function scheduleDialFace(context) {
-  if (faceTimers[context]) return;
-  faceTimers[context] = setTimeout(() => {
-    delete faceTimers[context];
-    updateDialFace(context);
-  }, 120);
+// Spinning the dial fires a rotate per detent, and the radio echoes a status
+// message for each one.  The radio needs every step; the LCD does not.
+let faceTimer = null;
+function scheduleFaces() {
+  if (faceTimer) return;
+  faceTimer = setTimeout(() => { faceTimer = null; refreshFaces(); }, 120);
 }
+
+function setDialMode(mode) {
+  for (const ctx of contextsFor('vfo')) DIAL_MODES[ctx] = mode;
+  console.log(`[dial] now tuning ${mode.toUpperCase()}`);
+  refreshFaces();
+}
+
+const toggleDialMode = () => setDialMode(currentDialMode() === 'rit' ? 'vfo' : 'rit');
 
 // What a clean press does, once the tracker has ruled out press-and-rotate.
 function onDialPress(context) {
@@ -298,13 +334,7 @@ function onDialPress(context) {
 
   if (cache.actionId === `${PLUGIN_UUID}.vfo`) {
     switch (cfg.press_action) {
-      case 'toggle_rit': {
-        const next = dialMode(context) === 'rit' ? 'vfo' : 'rit';
-        DIAL_MODES[context] = next;
-        console.log(`[dial] now tuning ${next.toUpperCase()}`);
-        updateDialFace(context);
-        break;
-      }
+      case 'toggle_rit':  toggleDialMode();             break;
       case 'mox':         dispatch(cmdMoxToggle(radio));  break;
       case 'slice_cycle': dispatch(cmdSliceCycle(radio)); break;
       case 'mode_cycle':  dispatch(cmdModeNext(radio));   break;
@@ -342,7 +372,6 @@ $UD.onDialRotate((jsn) => {
     case `${PLUGIN_UUID}.vfo`:
       if (dialMode(jsn.context) === 'rit') {
         dispatch(cmdRitStep(radio, cfg, dir, coarse));
-        scheduleDialFace(jsn.context);
       } else {
         dispatch(cmdVfoStep(radio, cfg, dir, coarse));
       }

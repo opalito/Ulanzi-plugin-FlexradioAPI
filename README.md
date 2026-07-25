@@ -19,7 +19,7 @@ One thing worth knowing about `rit_freq`: **it is absolute, not incremental.** T
 
 ## Actions
 
-22 actions. The bundled D100H profiles use 8 of them (one dial + 7 keys); larger devices can fan out to the full set.
+24 actions. The bundled D100H profiles use 8 of them (one dial + 7 keys); larger devices can fan out to the full set.
 
 | Action | Controller | SmartSDR command |
 |---|---|---|
@@ -28,6 +28,7 @@ One thing worth knowing about `rit_freq`: **it is absolute, not incremental.** T
 | **RIT Up / RIT Down** | Keypad | same, one step per press |
 | **RIT Clear** | Keypad | `slice s <n> rit_freq=0` (leaves RIT enabled) |
 | **RIT Toggle** | Keypad | `slice s <n> rit_on=0\|1` |
+| **Dial Mode** | Keypad | none — shows whether the dial is on VFO or RIT plus the live offset, and switches it |
 | **MOX Toggle** | Keypad | `xmit 0\|1` |
 | **TUNE (carrier)** | Keypad | `transmit tune on\|off` |
 | **ATU Tune** | Keypad | `atu start` |
@@ -45,7 +46,11 @@ Mic gain is worth a note: the upstream TCI plugin ships those two keys marked no
 
 ### One dial, both jobs
 
-Devices like the D100H have exactly one encoder, and you want it on the VFO *and* on RIT. So a short press on the **VFO Tune** dial flips what rotation controls — VFO, RIT, VFO — and the tile switches between the blue VFO icon and the amber RIT one, captioned with the live offset, so you can see at a glance which one you're turning. Press-and-rotate is still the coarse step.
+Devices like the D100H have exactly one encoder, and you want it on the VFO *and* on RIT. So a short press on the **VFO Tune** dial flips what rotation controls — VFO, RIT, VFO. Press-and-rotate is still the coarse step.
+
+Which leaves the obvious question: how do you know which mode you're in? **The D100H's encoder has no screen of its own**, so the plugin ships a **Dial Mode** key for exactly this. Put it next to the dial and it shows `DIAL / VFO` in blue or `DIAL / RIT` in amber, captioned with the live RIT offset — and pressing it switches the dial too, so it's an indicator and a second switch in one key. The bundled D100H profile places it at the key beside the encoder.
+
+The caption tracks the offset whenever RIT is on, whichever mode the dial is in, and it follows the radio: drag RIT around in SmartSDR and the key keeps up. On Ulanzi devices that *do* have a display behind the dial, the VFO tile itself switches icons the same way; Studio ignores the call harmlessly when there's no screen there.
 
 That last sentence is the awkward part, and it's why the press is not handled the way you might expect. Coarse tuning *is* press-and-hold-while-rotating, so Studio emits a dialdown before every coarse step. Acting on that dialdown — which is what the upstream plugin does — flips the mode every time you reach for a coarse move. (On the upstream default binding it's worse than annoying: the press is MOX, so a coarse tuning move keys the transmitter.) So [`dialGesture.js`](com.ec5w.flexradio.ulanziPlugin/plugin/dialGesture.js) defers the press until it knows which gesture it was:
 
@@ -160,8 +165,8 @@ Reported working on a D100H against that radio. Everything still unconfirmed on 
 
 - [x] First light — the operator reports the plugin driving the radio correctly from the dial and keys
 - [ ] Confirm the `miclevel` vs `mic_level` setter spelling (the fallback handles either, but it's untested)
-- [ ] Confirm the dial LCD picks up the VFO/RIT state icon and the offset caption (`setStateIcon`); harmless if the encoder has no screen, but then the only cue for which mode you're in is the plugin log
-- [ ] LCD feedback for the keys — TX colour, current mode
+- [ ] Confirm the Dial Mode key repaints on the device (`setStateIcon`) — the D100H encoder has no screen, so this key is the only visual cue for VFO-vs-RIT
+- [ ] LCD feedback for the other keys — TX colour, current mode
 - [ ] macOS testing
 
 ## Troubleshooting

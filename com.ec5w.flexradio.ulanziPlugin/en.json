@@ -4,6 +4,7 @@
   "Actions": [
     { "Name": "VFO Tune",       "Tooltip": "Tune the active slice with the dial." },
     { "Name": "RIT Tune",       "Tooltip": "Move RIT up and down with the dial." },
+    { "Name": "Dial Mode",      "Tooltip": "Shows and switches what the dial tunes: VFO or RIT." },
     { "Name": "RIT Up",         "Tooltip": "Shift RIT up by one step." },
     { "Name": "RIT Down",       "Tooltip": "Shift RIT down by one step." },
     { "Name": "RIT Clear",      "Tooltip": "Zero the RIT offset." },

@@ -11,7 +11,13 @@
 #     profiles/                           (bundled device-default profiles)
 #     README-INSTALL.txt                  (install instructions)
 #
-# Excludes: node_modules/, .git, .DS_Store, Thumbs.db
+# node_modules IS bundled, deliberately.  Operators drop this straight into
+# Studio's Plugins directory and expect it to run — there is no npm step in
+# that workflow, and without `ws` (which the Ulanzi SDK imports to reach
+# Studio) the plugin dies at startup with ERR_MODULE_NOT_FOUND before it can
+# report anything useful.  It is one dependency and about 150 KB.
+#
+# Excludes: .git, .DS_Store, Thumbs.db
 #
 # Usage:
 #   pwsh scripts/Build-Release.ps1
@@ -38,9 +44,21 @@ $zipPath = Join-Path $relDir $zipName
 if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
 New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
 
-# ── Mirror plugin source into stage, excluding node_modules ─────────────
+# ── Make sure the runtime dependency is actually there ──────────────────
+# Without this the ZIP builds happily and then dies on the operator's machine,
+# which is the worst possible place to find out.
+if (-not (Test-Path (Join-Path $pluginDir 'node_modules\ws\package.json'))) {
+  "  node_modules missing — running npm install ..."
+  Push-Location $pluginDir
+  try {
+    npm install --omit=dev --no-audit --no-fund | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "npm install failed (exit $LASTEXITCODE)" }
+  } finally { Pop-Location }
+}
+
+# ── Mirror plugin source into stage, node_modules included ──────────────
 $stagePlugin = Join-Path $stageDir 'com.ec5w.flexradio.ulanziPlugin'
-robocopy $pluginDir $stagePlugin /E /XD node_modules .git /XF .DS_Store Thumbs.db /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
+robocopy $pluginDir $stagePlugin /E /XD .git /XF .DS_Store Thumbs.db /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
 
 # ── Mirror profiles into stage ───────────────────────────────────────────
 $stageProfiles = Join-Path $stageDir 'profiles'
@@ -119,6 +137,13 @@ try {
     ForEach-Object { "  $($_.FullName)" }
   $total = $archive.Entries.Count
   "  ... ($total entries total)"
+
+  # The one thing worth asserting: an operator extracting this must get a
+  # plugin that starts.  `ws` missing is a silent build success and a loud
+  # runtime failure.
+  $hasWs = $archive.Entries | Where-Object { $_.FullName -like '*/node_modules/ws/package.json' }
+  if (-not $hasWs) { throw "ZIP is missing node_modules/ws — the plugin would not start once installed" }
+  "`n  OK: node_modules/ws bundled, the plugin will start as extracted"
 } finally {
   $archive.Dispose()
 }

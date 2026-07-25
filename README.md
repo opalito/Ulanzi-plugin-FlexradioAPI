@@ -23,7 +23,7 @@ One thing worth knowing about `rit_freq`: **it is absolute, not incremental.** T
 
 | Action | Controller | SmartSDR command |
 |---|---|---|
-| **VFO Tune** | Encoder | `slice t <n> <MHz>` — rotate = step, press+rotate = coarse, press = configurable |
+| **VFO Tune** | Encoder | `slice t <n> <MHz>` — rotate = step, press+rotate = coarse, **press = switch the dial to RIT and back** |
 | **RIT Tune** | Encoder | `slice s <n> rit_on=1 rit_freq=<Hz>` — rotate = RIT up/down, press = clear |
 | **RIT Up / RIT Down** | Keypad | same, one step per press |
 | **RIT Clear** | Keypad | `slice s <n> rit_freq=0` (leaves RIT enabled) |
@@ -42,6 +42,18 @@ One thing worth knowing about `rit_freq`: **it is absolute, not incremental.** T
 Every action targets the radio's **active slice**, not a hardcoded slice 0 — select a different slice in SmartSDR (or with the Slice Cycle key) and the dial follows.
 
 Mic gain is worth a note: the upstream TCI plugin ships those two keys marked non-functional, because `mic_level` isn't in the TCI spec and AetherSDR ignores it. Over the radio's own API it is a real, supported parameter, so here the keys actually do something.
+
+### One dial, both jobs
+
+Devices like the D100H have exactly one encoder, and you want it on the VFO *and* on RIT. So a short press on the **VFO Tune** dial flips what rotation controls — VFO, RIT, VFO — and the tile switches between the blue VFO icon and the amber RIT one, captioned with the live offset, so you can see at a glance which one you're turning. Press-and-rotate is still the coarse step.
+
+That last sentence is the awkward part, and it's why the press is not handled the way you might expect. Coarse tuning *is* press-and-hold-while-rotating, so Studio emits a dialdown before every coarse step. Acting on that dialdown — which is what the upstream plugin does — flips the mode every time you reach for a coarse move. (On the upstream default binding it's worse than annoying: the press is MOX, so a coarse tuning move keys the transmitter.) So [`dialGesture.js`](com.ec5w.flexradio.ulanziPlugin/plugin/dialGesture.js) defers the press until it knows which gesture it was:
+
+- tap → fires on release, immediately
+- press, hold, no rotation → fires on a 350 ms timer, so it still works if the device never sends a dialup event
+- press + rotate → never fires
+
+If you'd rather have the old behaviour, the press is still configurable: MOX, next slice, cycle mode, or nothing.
 
 ### Property inspector
 
@@ -85,6 +97,7 @@ Source layout:
 | [`plugin/radio.js`](com.ec5w.flexradio.ulanziPlugin/plugin/radio.js) | Radio model + every command builder — pure logic, no I/O, fully unit-tested |
 | [`plugin/flexClient.js`](com.ec5w.flexradio.ulanziPlugin/plugin/flexClient.js) | The TCP client: `C\|`/`R\|`/`S\|` framing, sequence numbers, reconnect |
 | [`plugin/discovery.js`](com.ec5w.flexradio.ulanziPlugin/plugin/discovery.js) | UDP discovery listener |
+| [`plugin/dialGesture.js`](com.ec5w.flexradio.ulanziPlugin/plugin/dialGesture.js) | Telling a dial press apart from a press-and-rotate |
 
 The radio link itself needs no third-party packages — Node's built-in `net` and `dgram`. The one npm dependency, `ws`, belongs to the Ulanzi SDK's own link back to Studio.
 
@@ -119,7 +132,7 @@ Then `cd com.ec5w.flexradio.ulanziPlugin && npm install`, edit, restart Studio.
 
 | Command | What it does |
 |---|---|
-| `node scripts/test-protocol.mjs` | 35 offline checks — RIT arithmetic, status parsing, and the wire client spoken against a fake radio over a real socket. No hardware needed. |
+| `node scripts/test-protocol.mjs` | 43 offline checks — RIT arithmetic, status parsing, dial-gesture handling, and the wire client spoken against a fake radio over a real socket. No hardware needed. |
 | `node scripts/probe-radio.mjs [ip] [seconds]` | **Read-only.** Connects, subscribes, dumps the raw status stream next to the state the plugin decodes from it. The tool to reach for when a key "doesn't work". |
 | `pwsh scripts/Generate-Icons.ps1` | Regenerates all 25 action PNGs (196×196, GDI+, Windows-only). |
 | `pwsh scripts/Build-Profiles.ps1` | Rebuilds the bundled `.ulanziDeckProfile` files from the layout table in the script. |
@@ -143,11 +156,12 @@ Verified live against a **FLEX-8400 running SmartSDR v4.2.20**:
 
 That read-only pass caught a real bug: the radio reports mic gain as `mic_level`, while the API docs give `miclevel` for the setter. The parser now accepts both, and the mic-gain action retries with the other spelling if the radio rejects the first.
 
-Not yet exercised on hardware — **no command that changes a radio setting has been sent to a real radio**, only to the fake one in the test suite:
+Reported working on a D100H against that radio. Everything still unconfirmed on hardware:
 
-- [ ] First-light test with a D100H: RIT dial up/down against a live slice
+- [x] First light — the operator reports the plugin driving the radio correctly from the dial and keys
 - [ ] Confirm the `miclevel` vs `mic_level` setter spelling (the fallback handles either, but it's untested)
-- [ ] LCD button-face feedback — TX colour, current mode, RIT offset readout on the key
+- [ ] Confirm the dial LCD picks up the VFO/RIT state icon and the offset caption (`setStateIcon`); harmless if the encoder has no screen, but then the only cue for which mode you're in is the plugin log
+- [ ] LCD feedback for the keys — TX colour, current mode
 - [ ] macOS testing
 
 ## Troubleshooting

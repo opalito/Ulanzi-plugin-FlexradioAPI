@@ -19,12 +19,15 @@
       "Controllers": [
         "Encoder"
       ],
-      "Tooltip": "Tune the active slice with the dial. Rotate = step, press+rotate = coarse step, press = configurable.",
+      "Tooltip": "Tune the active slice with the dial. Rotate = step, press+rotate = coarse step, press = switch the dial between VFO and RIT (configurable).",
       "UUID": "com.ec5w.flexradio.controller.vfo",
       "SupportedInMultiActions": false,
       "States": [
         {
           "Image": "assets/icons/vfo.png"
+        },
+        {
+          "Image": "assets/icons/rit-tune.png"
         }
       ]
     },

@@ -47,11 +47,35 @@
       <div class="uspi-item">
         <div class="uspi-item-label" data-localize>Dial press action</div>
         <select class="uspi-item-value" name="press_action">
-          <option value="mox" selected>MOX toggle</option>
+          <option value="toggle_rit" selected>Switch the dial: VFO &lt;-&gt; RIT</option>
+          <option value="mox">MOX toggle</option>
           <option value="slice_cycle">Next slice</option>
           <option value="mode_cycle">Cycle mode</option>
           <option value="none">(do nothing)</option>
         </select>
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>RIT step size (Hz)</div>
+        <select class="uspi-item-value" name="rit_step_hz">
+          <option value="1">1 Hz</option>
+          <option value="5">5 Hz</option>
+          <option value="10" selected>10 Hz</option>
+          <option value="20">20 Hz</option>
+          <option value="50">50 Hz</option>
+          <option value="100">100 Hz</option>
+        </select>
+      </div>
+
+      <div class="uspi-item">
+        <div class="uspi-item-label" data-localize>Note</div>
+        <div class="uspi-item-value" style="opacity:0.7;font-size:12px">
+          With "Switch the dial", a short press flips the dial between tuning
+          the VFO and tuning RIT; the tile shows which one is active and the
+          current RIT offset. Press-and-rotate is still the coarse step and
+          does not flip anything. The RIT step size above is used while the
+          dial is in RIT mode.
+        </div>
       </div>
     </form>
 

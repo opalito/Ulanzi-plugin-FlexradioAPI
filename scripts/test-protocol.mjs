@@ -16,6 +16,7 @@ import net from 'net';
 import assert from 'assert/strict';
 
 import FlexClient from '../com.ec5w.flexradio.ulanziPlugin/plugin/flexClient.js';
+import { createPressTracker } from '../com.ec5w.flexradio.ulanziPlugin/plugin/dialGesture.js';
 import {
   createRadio, applyStatus, sliceState, activeIndex, normalizeSettings,
   cmdMoxToggle, cmdTuneToggle, cmdAtuStart, cmdSetMode, cmdModeNext,
@@ -283,6 +284,103 @@ test('gain clamps at 0 rather than going negative', () => {
   const r = radioWithSlice();
   applyStatus(r, 'transmit rfpower=3');
   assert.equal(cmdRfGain(r, CFG, -1), 'transmit set rfpower=0');
+});
+
+// ─── Dial press vs press-and-rotate ──────────────────────────────────────
+//
+// Coarse tuning is press-and-hold-while-rotating, so a dialdown always precedes
+// it.  Acting on dialdown would flip the VFO/RIT mode (or key the transmitter,
+// on the MOX binding) every time the operator reaches for a coarse step.
+
+function fakeTimers() {
+  let seq = 0;
+  const timers = new Map();
+  return {
+    setTimer: (fn) => { const id = ++seq; timers.set(id, fn); return id; },
+    clearTimer: (id) => { timers.delete(id); },
+    runAll: () => { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } },
+    pending: () => timers.size,
+  };
+}
+
+function pressHarness() {
+  const clock = fakeTimers();
+  const fired = [];
+  const tracker = createPressTracker({
+    onPress: (ctx) => fired.push(ctx),
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  });
+  return { clock, fired, tracker };
+}
+
+test('a tap fires the press action once, on release', () => {
+  const { clock, fired, tracker } = pressHarness();
+  tracker.down('k');
+  assert.deepEqual(fired, [], 'must not fire on the press itself');
+  tracker.up('k');
+  assert.deepEqual(fired, ['k']);
+  clock.runAll();
+  assert.deepEqual(fired, ['k'], 'the hold timer must not fire a second time');
+});
+
+test('press + rotate never fires the press action', () => {
+  const { clock, fired, tracker } = pressHarness();
+  tracker.down('k');
+  tracker.rotate('k');      // coarse step
+  tracker.rotate('k');
+  tracker.up('k');
+  clock.runAll();
+  assert.deepEqual(fired, []);
+});
+
+test('press and hold without rotating fires on the timer, and only once', () => {
+  const { clock, fired, tracker } = pressHarness();
+  tracker.down('k');
+  clock.runAll();           // device never sent dialup
+  assert.deepEqual(fired, ['k']);
+  tracker.up('k');          // a late dialup must not double-fire
+  assert.deepEqual(fired, ['k']);
+});
+
+test('rotating with no press in flight is ignored', () => {
+  const { clock, fired, tracker } = pressHarness();
+  tracker.rotate('k');
+  tracker.up('k');
+  clock.runAll();
+  assert.deepEqual(fired, []);
+});
+
+test('presses are tracked per dial, not globally', () => {
+  const { fired, tracker } = pressHarness();
+  tracker.down('a');
+  tracker.down('b');
+  tracker.rotate('b');      // b is coarse-stepping
+  tracker.up('b');
+  tracker.up('a');          // a was a clean tap
+  assert.deepEqual(fired, ['a']);
+});
+
+test('forget cancels a press in flight and leaks no timer', () => {
+  const { clock, fired, tracker } = pressHarness();
+  tracker.down('k');
+  tracker.forget('k');
+  assert.equal(clock.pending(), 0);
+  clock.runAll();
+  tracker.up('k');
+  assert.deepEqual(fired, []);
+});
+
+test('a missing dialup does not leak the previous timer', () => {
+  const { clock, tracker } = pressHarness();
+  tracker.down('k');
+  tracker.down('k');
+  assert.equal(clock.pending(), 1, 'the stale timer should have been cleared');
+});
+
+test('the dial press defaults to switching VFO/RIT', () => {
+  assert.equal(normalizeSettings({}).press_action, 'toggle_rit');
+  assert.equal(normalizeSettings({ press_action: 'mox' }).press_action, 'mox');
 });
 
 // ─── Wire protocol, against a fake radio ─────────────────────────────────

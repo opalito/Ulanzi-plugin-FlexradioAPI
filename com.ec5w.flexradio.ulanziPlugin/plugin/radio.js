@@ -35,7 +35,7 @@ export const DEFAULTS = {
   radio_port: 4992,
   step_hz: 10,               // VFO dial detent
   coarse_mult: 10,           // press+rotate multiplier
-  press_action: 'mox',       // VFO dial press
+  press_action: 'toggle_rit', // VFO dial press: flip the dial between VFO and RIT
   rit_step_hz: 10,           // RIT dial detent / RIT up-down key
   rit_coarse_mult: 10,       // RIT press+rotate multiplier
   rit_max_hz: 99999,         // clamp; matches FlexLib's RITFreq range

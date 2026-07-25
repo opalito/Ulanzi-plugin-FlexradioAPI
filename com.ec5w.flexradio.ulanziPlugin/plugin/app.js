@@ -19,8 +19,9 @@
 import UlanziApi from '../libs/common-node/index.js';
 import FlexClient, { FLEX_API_PORT } from './flexClient.js';
 import * as discovery from './discovery.js';
+import { createPressTracker } from './dialGesture.js';
 import {
-  createRadio, applyStatus, sliceState, normalizeSettings,
+  createRadio, applyStatus, sliceState, activeIndex, normalizeSettings,
   cmdMoxToggle, cmdTuneToggle, cmdAtuStart, cmdSetMode, cmdModeNext,
   cmdBandUp, cmdBandDown, cmdSliceCycle, cmdVfoStep,
   cmdRitStep, cmdRitToggle, cmdRitClear,
@@ -31,6 +32,10 @@ const PLUGIN_UUID = 'com.ec5w.flexradio.controller';
 
 // Per-action settings, keyed by Studio's context string.
 const ACTION_CACHES = {};
+
+// What the VFO dial is tuning right now, per action instance: 'vfo' or 'rit'.
+// Pressing the dial flips it (see onDialPress) so one encoder covers both.
+const DIAL_MODES = {};
 
 // Where we think the radio is.  Blank host means "let discovery decide".
 const conn = { host: '', port: FLEX_API_PORT };
@@ -174,12 +179,19 @@ $UD.onAdd((jsn) => {
   // `action`.  Store the class UUID so the dispatch switches below can match
   // against `${PLUGIN_UUID}.mox` etc.
   ACTION_CACHES[jsn.context] = { actionId: jsn.uuid, settings: jsn.param || {} };
+  // A freshly placed dial always starts on the VFO, whatever a previous
+  // occupant of this key was left on.
+  delete DIAL_MODES[jsn.context];
   maybeReconnect(jsn.param);
 });
 
 $UD.onClear((jsn) => {
   if (!jsn.param) return;
-  for (const item of jsn.param) delete ACTION_CACHES[item.context];
+  for (const item of jsn.param) {
+    delete ACTION_CACHES[item.context];
+    delete DIAL_MODES[item.context];
+    press.forget(item.context);
+  }
 });
 
 $UD.onParamFromPlugin((jsn) => {
@@ -237,6 +249,11 @@ $UD.onKeyDown((jsn) => {
 // The TCI plugin bound the dial globally to VFO because it had only one
 // encoder action.  There are two now (VFO Tune and RIT Tune), so the rotate
 // handler dispatches on the action UUID carried in the event.
+//
+// The VFO action can additionally flip between tuning the VFO and tuning RIT,
+// so one dial covers both without giving up a key (see DIAL_MODES above).
+
+const dialMode = (context) => DIAL_MODES[context] || 'vfo';
 
 // Studio's rotateEvent is one of left / right / hold-left / hold-right.  At
 // least one build emits "hold—right" with an em-dash, so match loosely rather
@@ -244,32 +261,50 @@ $UD.onKeyDown((jsn) => {
 const rotateDirection = (ev) => (/right/i.test(String(ev)) ? +1 : -1);
 const rotateIsCoarse  = (ev) => /hold/i.test(String(ev));
 
-$UD.onDialRotate((jsn) => {
-  const cache = ACTION_CACHES[jsn.context];
-  if (!cache) return;
-  const cfg = settingsFor(jsn.context);
-  const dir = rotateDirection(jsn.rotateEvent);
-  const coarse = rotateIsCoarse(jsn.rotateEvent);
-
-  switch (cache.actionId) {
-    case `${PLUGIN_UUID}.vfo`:
-      dispatch(cmdVfoStep(radio, cfg, dir, coarse));
-      break;
-    case `${PLUGIN_UUID}.ritTune`:
-      dispatch(cmdRitStep(radio, cfg, dir, coarse));
-      break;
-    default:
-      break;
+// Show which mode the dial is in on its LCD, with the live RIT offset as the
+// caption.  State 0/1 index the VFO action's States array in manifest.json.
+// Harmless on devices whose encoder has no screen — Studio just ignores it.
+function updateDialFace(context) {
+  const cache = ACTION_CACHES[context];
+  if (!cache || cache.actionId !== `${PLUGIN_UUID}.vfo`) return;
+  try {
+    if (dialMode(context) === 'rit') {
+      const s = sliceState(radio, activeIndex(radio));
+      $UD.setStateIcon(context, 1, `${s.ritFreq > 0 ? '+' : ''}${s.ritFreq}`);
+    } else {
+      $UD.setStateIcon(context, 0, '');
+    }
+  } catch (err) {
+    console.log(`[studio] could not update the dial face: ${err.message}`);
   }
-});
+}
 
-$UD.onDialDown((jsn) => {
-  const cache = ACTION_CACHES[jsn.context];
+// Spinning the dial fires a rotate per detent; the radio needs every one of
+// them but the LCD does not, so coalesce the face updates.
+const faceTimers = {};
+function scheduleDialFace(context) {
+  if (faceTimers[context]) return;
+  faceTimers[context] = setTimeout(() => {
+    delete faceTimers[context];
+    updateDialFace(context);
+  }, 120);
+}
+
+// What a clean press does, once the tracker has ruled out press-and-rotate.
+function onDialPress(context) {
+  const cache = ACTION_CACHES[context];
   if (!cache) return;
-  const cfg = settingsFor(jsn.context);
+  const cfg = settingsFor(context);
 
   if (cache.actionId === `${PLUGIN_UUID}.vfo`) {
     switch (cfg.press_action) {
+      case 'toggle_rit': {
+        const next = dialMode(context) === 'rit' ? 'vfo' : 'rit';
+        DIAL_MODES[context] = next;
+        console.log(`[dial] now tuning ${next.toUpperCase()}`);
+        updateDialFace(context);
+        break;
+      }
       case 'mox':         dispatch(cmdMoxToggle(radio));  break;
       case 'slice_cycle': dispatch(cmdSliceCycle(radio)); break;
       case 'mode_cycle':  dispatch(cmdModeNext(radio));   break;
@@ -287,9 +322,41 @@ $UD.onDialDown((jsn) => {
       default:       dispatch(cmdRitClear(radio));  break;
     }
   }
+}
+
+const press = createPressTracker({ onPress: onDialPress });
+
+$UD.onDialRotate((jsn) => {
+  const cache = ACTION_CACHES[jsn.context];
+  if (!cache) return;
+
+  // Tell the tracker first: a rotate arriving while the dial is held means
+  // this is a coarse-step gesture, not a press.
+  press.rotate(jsn.context);
+
+  const cfg = settingsFor(jsn.context);
+  const dir = rotateDirection(jsn.rotateEvent);
+  const coarse = rotateIsCoarse(jsn.rotateEvent);
+
+  switch (cache.actionId) {
+    case `${PLUGIN_UUID}.vfo`:
+      if (dialMode(jsn.context) === 'rit') {
+        dispatch(cmdRitStep(radio, cfg, dir, coarse));
+        scheduleDialFace(jsn.context);
+      } else {
+        dispatch(cmdVfoStep(radio, cfg, dir, coarse));
+      }
+      break;
+    case `${PLUGIN_UUID}.ritTune`:
+      dispatch(cmdRitStep(radio, cfg, dir, coarse));
+      break;
+    default:
+      break;
+  }
 });
 
-$UD.onDialUp(() => {});
+$UD.onDialDown((jsn) => press.down(jsn.context));
+$UD.onDialUp((jsn) => press.up(jsn.context));
 
 // ─── Crash hooks ─────────────────────────────────────────────────────────
 process.on('unhandledRejection', (err) => console.error('[unhandled]', err));
